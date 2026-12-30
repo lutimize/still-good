@@ -47,3 +47,16 @@ def test_a_model_that_only_talks_is_reminded_then_stopped():
     r = run_episode(ModelAgent("m", url), "easy", 1)
     server.shutdown()
     assert len(seen) == 4 and r["steps"] == 0 and r["reward"] == 0.0
+
+
+def test_date_sums_are_done_by_the_agents_own_tool_and_cost_no_shift_call():
+    """A trace showed the model counting 30 days on from 2027-02-09 in its head and writing 2027-03-10."""
+    server, url, seen = _serve([
+        _tool("add_days", json.dumps({"date": "2027-02-09", "days": 30})), _tool("add_days", '{"date": "soon"}'),
+        _tool("finish", json.dumps({"usable": [], "not_usable": []}))])
+    r = run_episode(ModelAgent("m", url), "easy", 1)
+    server.shutdown()
+    assert "add_days" in [t["function"]["name"] for t in seen[0]["tools"]]
+    assert json.loads(seen[1]["messages"][-1]["content"]) == {"ok": True, "date": "2027-03-11"}
+    assert json.loads(seen[2]["messages"][-1]["content"])["ok"] is False
+    assert [c["tool"] for c in r["receipt"]["calls"]] == ["finish"]

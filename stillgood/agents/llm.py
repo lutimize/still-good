@@ -1,4 +1,7 @@
-"""A plain tool-calling loop around any OpenAI-compatible chat endpoint. No domain help beyond the brief."""
+"""A plain tool-calling loop around any OpenAI-compatible chat endpoint.
+
+The model gets the brief, the world's tools and one tool of its own: add_days. Traces showed it counting days wrong
+in its head. The tool knows nothing about the task."""
 
 from __future__ import annotations
 
@@ -6,9 +9,22 @@ import json
 import os
 import time
 import urllib.request
+from datetime import date, timedelta
 from typing import Any, Callable
 
+ADD_DAYS = {"type": "function", "function": {
+    "name": "add_days", "description": "Calendar help: the date that many days after a date. Costs no tool call of the shift. "
+    "Use it instead of counting in your head.",
+    "parameters": {"type": "object", "properties": {"date": {"type": "string", "description": "YYYY-MM-DD"},
+                                                    "days": {"type": "integer"}}, "required": ["date", "days"]}}}
 REMINDER = "Nobody reads this chat. Use the tools to do the work, and call finish when every lot is done."
+
+
+def _add_days(args: Any) -> dict:
+    try:
+        return {"ok": True, "date": (date.fromisoformat(args["date"]) + timedelta(days=args["days"])).isoformat()}
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {"ok": False, "error": "Give date as YYYY-MM-DD and days as a whole number."}
 
 
 class ModelAgent:
@@ -36,7 +52,7 @@ class ModelAgent:
         quiet = 0
         while not env.done and quiet < 4:
             started = time.time_ns()
-            message = self._chat(messages, env.tools)
+            message = self._chat(messages, [*env.tools, ADD_DAYS])
             self.on_event("model", message=message, last=messages[-1], started=started)
             messages.append({k: v for k, v in message.items() if v is not None or k == "content"})
             calls = message.get("tool_calls") or []
@@ -49,7 +65,7 @@ class ModelAgent:
                     args = json.loads(raw) if isinstance(raw, str) else raw
                 except ValueError:
                     args = raw
-                answer = env.call(name, **args) if isinstance(args, dict) else env.call_raw(name, args)
+                answer = _add_days(args) if name == "add_days" else env.call_raw(name, args)
                 messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": json.dumps(answer)})
 
 
