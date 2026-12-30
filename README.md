@@ -30,7 +30,7 @@ python -m venv .venv
 .venv/bin/python -m pytest               # the tests
 ```
 
-**Live page: https://lutimize.github.io/still-good/demo/** (source: `demo/index.html`). It runs this same Python package in the browser (Pyodide), so it needs a
+**Live page: https://lutimize.github.io/still-good/demo/** and [slides](docs/still-good-deck.pdf), [demo video](https://www.youtube.com/watch?v=WQgL2WUzGSA). (source: `demo/index.html`). It runs this same Python package in the browser (Pyodide), so it needs a
 web server, not a double click: `python -m http.server`, then open `/demo/`.
 
 ## The problem
