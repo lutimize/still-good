@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import shlex
@@ -79,8 +80,12 @@ def _judge(args: argparse.Namespace) -> int:
 
 
 def _verify(args: argparse.Namespace) -> int:
+    files = [f for name in args.files for f in (sorted(glob.glob(name)) if "*" in name else [name])]
+    if not files:
+        print("No receipt matches.")
+        return 1
     bad = 0
-    for name in args.files:
+    for name in files:
         paper = json.loads(Path(name).read_text(encoding="utf8"))
         good, why = verify_receipt(paper.get("receipt", paper))
         bad += not good
