@@ -209,10 +209,10 @@ load("learn.json").then((d) => {
 const models = load("model_runs.json").then((d) => {
   recorded = d.shifts;
   $("#modeltext").textContent = d.summary;
-  $("#recorded").append(...recorded.map((r, i) => { const o = el("option", `${title(r.level)} night ${r.n}, ${r.passed ? "passed" : "failed"}`); o.value = `run:${i}`; return o; }));
+  $("#recorded").append(...recorded.map((r, i) => { const o = el("option", `${r.name}: ${r.passed ? "passed" : "failed"}`); o.value = `run:${i}`; return o; }));
   $("#shifts").append(...recorded.map((r, i) => {
     const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", "false");
-    b.append(el("b", `${title(r.level)} ${r.n}`), el("span", `${r.passed ? "Pass" : "Fail"} ${r.reward.toFixed(2)}`, r.passed ? "good" : "bad"));
+    b.append(el("b", r.name), el("span", `${r.passed ? "Pass" : "Fail"} ${r.reward.toFixed(2)}`, r.passed ? "good" : "bad"));
     b.addEventListener("click", () => { document.querySelectorAll("#shifts button").forEach((o) => o.setAttribute("aria-pressed", String(o === b))); trace(r); });
     return b;
   }));

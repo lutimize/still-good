@@ -157,7 +157,40 @@ def solve(env):
         ...
 ```
 
-<!-- MODEL -->
+## A real model in this world
+
+We ran the open model gpt-oss-20b (llama.cpp, CPU only) with the plain agent in `stillgood/agents/llm.py`. Seven shifts were
+finished and recorded, and all seven are here, failures included.
+
+| Night | Version 1 | Version 2 | Version 3 |
+| --- | --- | --- | --- |
+| Easy A | 0.91, fail | 0.10, fail | 1.00, pass |
+| Easy B | 1.00, pass | | |
+| Medium | 1.00, pass | | |
+| Hard | 0.00, unsafe release | | 0.65, fail, nothing unsafe |
+
+What the traces showed, and what we changed:
+
+1. **Easy A, version 1.** The model counted 30 days on from 2027-02-09 in its head and wrote 2027-03-10. The right date is
+   2027-03-11. The agent now has an `add_days` tool. In both later shifts of that night it used the tool and the date was right.
+2. **Hard, version 1.** It measured -0.8 C for lot L7630, then wrote "Any reading below 0.0 C: discard. (No)" and released the
+   frozen vaccine. It handed over with 75 of 110 calls unused. The agent now holds the first handover for one last check.
+   **This did not fix it**, see below.
+3. **Easy A, version 2.** The check came back looking like an error, so the model looked for a mistake in its call, not in
+   its records. In the same shift it cited reading A-0014 for a value that belongs to A-0004. The check now says the call was fine
+   and asks the model to look the numbers up again.
+4. **The world itself.** An early trace showed `read_logger` refusing the three hours it said it allowed. That was our bug.
+
+**The hard night is not fixed, although its reward went from 0.00 to 0.65.** The trace of version 3 shows why we do not claim
+it. The model first threw the frozen lot away for a wrong reason: it used the top shelf's probe and found the lot too warm. In
+the last check it took the right probe, saw -0.8 C again, and again decided "use first". It went back to "discard" only because
+the lot was already destroyed. The shift also fails on two lots that moved to the cooler box and on a missing case number.
+
+We tuned on nights A and Hard, and one run per night and version is a small sample. It shows what this world catches, not how
+good the model is.
+
+Receipts and traces: `results/model_runs.json`, `results/traces/`. The live page plays them back and grades them again.
+Three more shifts (one easy, two hard) were stopped by us before they finished and are not counted.
 
 ## Traces
 

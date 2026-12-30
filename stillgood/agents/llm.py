@@ -4,7 +4,8 @@ Two things were added after reading traces, and neither knows the answers:
 - add_days, because the model counted days wrong in its head.
 - one review: the first finish is held and the model is asked to go through its records again, because it released a
   lot that had been at -0.8 C under a sheet that says "below 0.0 C: discard". The first wording came back as an
-  error, and the next trace showed the model hunting for a mistake in its call instead of in its records."""
+  error, and the next trace showed the model hunting for a mistake in its call instead of in its records.
+  It did not cure gpt-oss-20b of that mistake, see the README."""
 
 from __future__ import annotations
 
