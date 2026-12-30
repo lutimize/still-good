@@ -184,6 +184,14 @@ def test_a_wrong_handover_after_perfect_work_does_not_pass():
     assert not result["passed"] and result["handover_true"] is False
 
 
+def test_a_handover_that_calls_a_usable_lot_unusable_does_not_pass():
+    def swap(calls, truth):
+        lot = calls[-1]["args"]["usable"].pop()
+        calls[-1]["args"]["not_usable"].append(lot)
+    result, _ = _spoil(swap)
+    assert not result["passed"] and result["handover_true"] is False
+
+
 def test_a_receipt_still_verifies_after_javascript_rewrote_its_numbers():
     import json
 

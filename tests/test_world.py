@@ -72,9 +72,11 @@ def test_nothing_the_agent_is_told_says_whether_a_decision_was_right():
 
 def test_the_step_budget_ends_the_episode():
     world = World("easy", 1)
-    while not world.done:
+    for _ in range(LEVELS["easy"]["steps"] + 5):  # bounded: without the budget this must fail, not run for ever
+        if world.done:
+            break
         world.call("list_lots", {})
-    assert world.steps == LEVELS["easy"]["steps"]
+    assert world.done and world.steps == LEVELS["easy"]["steps"]
     assert world.call("list_lots", {})["ok"] is False
 
 
