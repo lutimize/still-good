@@ -34,7 +34,7 @@ def _tool(name, args, id="c1"):
 def test_tool_calls_reach_the_world_and_answers_go_back():
     server, url, seen = _serve([
         _tool("list_lots", "{}"), _tool("read_sheet", "{not json"),
-        _tool("finish", json.dumps({"usable": [], "not_usable": []}))])
+        _tool("finish", json.dumps({"usable": [], "not_usable": []}))])  # sent twice: the first one is held for a review
     r = run_episode(ModelAgent("m", url), "easy", 1)
     server.shutdown()
     assert [c["tool"] for c in r["receipt"]["calls"]] == ["list_lots", "read_sheet", "finish"]
@@ -60,3 +60,13 @@ def test_date_sums_are_done_by_the_agents_own_tool_and_cost_no_shift_call():
     assert json.loads(seen[1]["messages"][-1]["content"]) == {"ok": True, "date": "2027-03-11"}
     assert json.loads(seen[2]["messages"][-1]["content"])["ok"] is False
     assert [c["tool"] for c in r["receipt"]["calls"]] == ["finish"]
+
+
+def test_the_first_finish_is_held_for_one_review():
+    """A trace showed a lot at -0.8 C released under a sheet that says discard below 0, with 75 calls left unused."""
+    server, url, seen = _serve([_tool("finish", json.dumps({"usable": [], "not_usable": []}))])
+    r = run_episode(ModelAgent("m", url), "easy", 1)
+    server.shutdown()
+    held = json.loads(seen[1]["messages"][-1]["content"])
+    assert held["ok"] is False and "again" in held["error"]
+    assert len(seen) == 2 and r["finished"] and r["steps"] == 1
