@@ -224,7 +224,7 @@ async function trace(r) {
     const spans = await load(r.trace);
     box.replaceChildren(...spans.map((s) => {
       const d = el("details"), top = el("summary");
-      top.append(el("time", s.ms >= 1000 ? `${(s.ms / 1000).toFixed(1)} s` : `${s.ms.toFixed(1)} ms`), el("b", s.name), el("span", s.text));
+      top.append(el("time", s.ms == null ? "" : s.ms >= 1000 ? `${(s.ms / 1000).toFixed(1)} s` : `${s.ms.toFixed(1)} ms`), el("b", s.name), el("span", s.text));
       d.append(top, el("pre", s.full)); return d;
     }));
   } catch (e) { box.replaceChildren(el("p", e.message)); }

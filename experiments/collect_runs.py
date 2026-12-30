@@ -35,6 +35,9 @@ for folder in sorted(folders, key=lambda f: (list(LEVELS).index(f.name.split("-"
             brief = got.get("error") or ", ".join(f"{k} {v}" for k, v in got.items() if k not in ("ok", "steps_left"))
             steps.append({"name": s["name"], "ms": s["ms"], "text": brief[:200],
                           "full": json.dumps(given) + "\n\n" + json.dumps(got, indent=1)})
+    if not any(step["ms"] >= 1 for step in steps):  # the first run was recorded before the tracer kept times
+        for step in steps:
+            step["ms"] = None
     trace = f"traces/{level}-{count[level]}.json"
     (out / trace).write_text(json.dumps(steps, ensure_ascii=False) + "\n", encoding="utf8")
     root = next(s for s in spans if s["parent"] is None)
