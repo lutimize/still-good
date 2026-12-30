@@ -3,7 +3,8 @@
 Two things were added after reading traces, and neither knows the answers:
 - add_days, because the model counted days wrong in its head.
 - one review: the first finish is held and the model is asked to go through its records again, because it released a
-  lot that had been at -0.8 C under a sheet that says "below 0.0 C: discard"."""
+  lot that had been at -0.8 C under a sheet that says "below 0.0 C: discard". The first wording came back as an
+  error, and the next trace showed the model hunting for a mistake in its call instead of in its records."""
 
 from __future__ import annotations
 
@@ -19,9 +20,10 @@ ADD_DAYS = {"type": "function", "function": {
     "Use it instead of counting in your head.",
     "parameters": {"type": "object", "properties": {"date": {"type": "string", "description": "YYYY-MM-DD"},
                                                     "days": {"type": "integer"}}, "required": ["date", "days"]}}}
-REVIEW = ("Not handed over yet. Go through every lot again first. Write its numbers next to each rule of its sheet, from the "
-          "first rule down, and check that both readings come from a place and time where the lot really was. Correct what is "
-          "wrong with the tools, then call finish again.")
+REVIEW = ("Your call was fine, it is only held for one last check. For every lot, look its numbers up again with the tools "
+          "(measure, read_card, read_sheet) and compare them with your record. Write the warmest and the coldest number next to "
+          "each rule of the sheet, from the first rule down. Check that both readings come from a place and time where the lot "
+          "really was. Correct what is wrong, then call finish again.")
 REMINDER = "Nobody reads this chat. Use the tools to do the work, and call finish when every lot is done."
 
 
@@ -73,7 +75,7 @@ class ModelAgent:
                 if name == "add_days":
                     answer = _add_days(args)
                 elif name == "finish" and not reviewed:
-                    answer, reviewed = {"ok": False, "error": REVIEW}, True
+                    answer, reviewed = {"ok": True, "handed_over": False, "last_check": REVIEW}, True
                 else:
                     answer = env.call_raw(name, args)
                 messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": json.dumps(answer)})

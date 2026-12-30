@@ -68,5 +68,5 @@ def test_the_first_finish_is_held_for_one_review():
     r = run_episode(ModelAgent("m", url), "easy", 1)
     server.shutdown()
     held = json.loads(seen[1]["messages"][-1]["content"])
-    assert held["ok"] is False and "again" in held["error"]
+    assert held["ok"] is True and held["handed_over"] is False and "look its numbers up again" in held["last_check"]
     assert len(seen) == 2 and r["finished"] and r["steps"] == 1
