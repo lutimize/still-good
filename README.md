@@ -22,17 +22,16 @@ sentence is worth nothing.
 Python 3.10 or newer. No account and no key.
 
 ```
-git clone <this repository>
-cd <folder>
+git clone https://github.com/lutimize/still-good.git
+cd still-good
 python -m venv .venv
 .venv/bin/pip install -e ".[dev]"        # Windows: .venv\Scripts\pip
 .venv/bin/stillgood track-test           # the good agent, the idle one, the 14 cheats
 .venv/bin/python -m pytest               # the tests
 ```
 
-The live page is `demo/index.html`. It runs this same Python package in the browser (Pyodide), so it needs a
-web server, not a double click: `python -m http.server`, then open `/demo/`. GitHub Pages can serve the
-repository as it is.
+**Live page: https://lutimize.github.io/still-good/demo/** (source: `demo/index.html`). It runs this same Python package in the browser (Pyodide), so it needs a
+web server, not a double click: `python -m http.server`, then open `/demo/`.
 
 ## The problem
 
