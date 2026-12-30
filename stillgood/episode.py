@@ -18,7 +18,11 @@ class Env:
         self.brief, self.tools, self.steps_left, self.done = view["brief"], view["tools"], view["steps_left"], False
         self._call = world.call
 
-    def call(self, name: str, **args: Any) -> dict:
+    def call(self, name: str, /, **args: Any) -> dict:
+        return self.call_raw(name, args)
+
+    def call_raw(self, name: Any, args: Any) -> dict:
+        """For models that send something other than a JSON object: the world answers that too."""
         answer = self._call(name, args)
         self.steps_left = answer["steps_left"]
         self.done = self.steps_left == 0 or bool(answer.get("handed_over"))
@@ -59,5 +63,5 @@ def verify_receipt(paper: dict) -> tuple[bool, str]:
         return False, "the seed does not match the commitment"
     for c in paper["calls"]:
         world.call(c["tool"], c["args"])
-    same = json.dumps(grade(world), sort_keys=True) == json.dumps(paper["result"], sort_keys=True)
+    same = json.loads(json.dumps(grade(world))) == paper["result"]
     return (True, "same result") if same else (False, "the calls do not give this result")

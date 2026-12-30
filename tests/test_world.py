@@ -107,3 +107,12 @@ def test_a_shift_never_changes_the_task_behind_it(level):
     for cheat in ALL.values():
         run_episode(cheat, level, 11)
     assert make_task(level, 11) == before
+
+
+def test_the_logger_gives_three_hours_at_once_as_it_says():
+    world = World("easy", 1)
+    answer = world.call("read_logger", {"probe": "A", "start": "18:00", "end": "21:00"})
+    assert answer["ok"] and len(answer["readings"]) == 37
+    assert answer["readings"][0].startswith("A-0000 18:00 ")
+    refused = world.call("read_logger", {"probe": "A", "start": "18:00", "end": "21:05"})
+    assert not refused["ok"] and "3 hours" in refused["error"]

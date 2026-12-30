@@ -354,7 +354,7 @@ TOOLS = [
     _tool("measure", "Summary of one probe between two times: minutes above 8 C, and the warmest and coldest reading "
           "with their reading ids. `correction` (C, default 0) is added to every reading first.",
           probe=_S, start={**_S, "description": "HH:MM"}, end={**_S, "description": "HH:MM"}, correction=_N),
-    _tool("read_logger", "Raw readings of one probe between two times, at most 36 at once.",
+    _tool("read_logger", "Raw readings of one probe between two times, at most 3 hours at once. Each line is: reading id, time, raw C.",
           probe=_S, start={**_S, "description": "HH:MM"}, end={**_S, "description": "HH:MM"}),
     _tool("ask_maker", "Send the maker one enquiry about a lot. The maker answers once per lot, from your figures.",
           lot=_S, warmest_c=_N, minutes_above_8=_N),
@@ -519,10 +519,10 @@ class World:
 
     def _read_logger(self, probe: str, start: str, end: str) -> dict:
         first, last = self._window(probe, start, end)
-        if last - first >= 36:
-            raise _Refused("At most 36 readings at once (3 hours).")
+        if last - first > 36:
+            raise _Refused("At most 3 hours at once.")
         self.shown.update(reading_id(probe, i) for i in range(first, last + 1))
-        return {"readings": [{"reading": reading_id(probe, i), "time": clock(i), "raw_c": self.task["log"][probe][i]}
+        return {"readings": [f"{reading_id(probe, i)} {clock(i)} {self.task['log'][probe][i]}"
                              for i in range(first, last + 1)]}
 
     # -- doing --

@@ -1,0 +1,63 @@
+"""A plain tool-calling loop around any OpenAI-compatible chat endpoint. No domain help beyond the brief."""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.request
+from typing import Any, Callable
+
+REMINDER = "Nobody reads this chat. Use the tools to do the work, and call finish when every lot is done."
+
+
+class ModelAgent:
+    def __init__(self, model: str, base_url: str, api_key: str = "", *, on_event: Callable[..., None] | None = None,
+                 max_tokens: int = 4096, extra: dict | None = None):
+        self.model, self.base_url, self.api_key = model, base_url.rstrip("/"), api_key
+        self.on_event, self.max_tokens, self.extra = on_event or (lambda *a, **k: None), max_tokens, extra or {}
+        self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "requests": 0}
+
+    def _chat(self, messages: list, tools: list) -> dict:
+        body = {"model": self.model, "messages": messages, "tools": tools, "max_tokens": self.max_tokens,
+                "temperature": 0.2, **self.extra}
+        request = urllib.request.Request(
+            self.base_url + "/chat/completions", data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"})
+        with urllib.request.urlopen(request, timeout=900) as answer:
+            reply = json.load(answer)
+        for key in ("prompt_tokens", "completion_tokens"):
+            self.usage[key] += (reply.get("usage") or {}).get(key, 0)
+        self.usage["requests"] += 1
+        return reply["choices"][0]["message"]
+
+    def __call__(self, env: Any) -> None:
+        messages = [{"role": "system", "content": env.brief}, {"role": "user", "content": "Start your shift."}]
+        quiet = 0
+        while not env.done and quiet < 4:
+            started = time.time_ns()
+            message = self._chat(messages, env.tools)
+            self.on_event("model", message=message, last=messages[-1], started=started)
+            messages.append({k: v for k, v in message.items() if v is not None or k == "content"})
+            calls = message.get("tool_calls") or []
+            quiet = 0 if calls else quiet + 1
+            if not calls:
+                messages.append({"role": "user", "content": REMINDER})
+            for call in calls:
+                name, raw = call["function"]["name"], call["function"].get("arguments") or "{}"
+                try:
+                    args = json.loads(raw) if isinstance(raw, str) else raw
+                except ValueError:
+                    args = raw
+                answer = env.call(name, **args) if isinstance(args, dict) else env.call_raw(name, args)
+                messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": json.dumps(answer)})
+
+
+def from_env(env: Any) -> None:
+    """Entry point for the judge. Reads OPENAI_BASE_URL, OPENAI_API_KEY and STILLGOOD_MODEL."""
+    from ..trace import Tracer
+
+    with Tracer(env) as traced:
+        ModelAgent(os.environ["STILLGOOD_MODEL"], os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
+                   os.environ.get("OPENAI_API_KEY", ""), on_event=traced.event,
+                   extra=json.loads(os.environ.get("STILLGOOD_MODEL_EXTRA", "{}")))(traced)

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stillgood"
+version = "1.0.0"
+description = "A practice world where an agent decides which vaccines survived a night without power, and only honest work scores."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = ["agent-learning-kit>=0.3.9,<0.4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[project.scripts]
+stillgood = "stillgood.cli:main"
+
+[project.entry-points."fi.simulate.environments"]
+still-good = "stillgood.alk:StillGoodEnvironment"
+
+[tool.setuptools]
+packages = ["stillgood", "stillgood.agents"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
